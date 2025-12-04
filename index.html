@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minsoo Kim | Video Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f4f4;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 스크롤바 숨기기 (깔끔한 디자인) */
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+
+        html { scroll-behavior: smooth; }
+
+        /* 썸네일 호버 효과 및 플레이 아이콘 */
+        .portfolio-item { position: relative; }
+        .portfolio-img { transition: opacity 0.3s ease; display: block; width: 100%; height: auto; }
+        .portfolio-item:hover .portfolio-img { opacity: 0.7; }
+        
+        /* 플레이 아이콘 (기본 숨김 -> 호버 시 등장) */
+        .play-icon {
+            opacity: 0;
+            transition: all 0.3s ease;
+            transform: translate(-50%, -50%) scale(0.8);
+        }
+        .portfolio-item:hover .play-icon {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* 모달 팝업 애니메이션 */
+        .modal { opacity: 0; visibility: hidden; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .modal.active { opacity: 1; visibility: visible; }
+    </style>
+    <!-- 
+      [구조 설명]
+      1. 헤더: 스크롤해도 상단에 고정됨.
+      2. 히로 섹션: 첫 화면 전체를 채우는 대형 이미지.
+      3. 그리드 섹션: 영상 썸네일들이 벽돌처럼 쌓이는 레이아웃.
+      4. 모달: 썸네일 클릭 시 유튜브 영상 재생.
+    -->
+</head>
+<body class="bg-gray-100">
+
+    <!-- 1. 고정 헤더 (로고 및 네비게이션) -->
+    <div class="fixed top-0 left-0 w-full h-0 z-50 pointer-events-none mix-blend-difference text-white">
+        <!-- 왼쪽 상단: 로고 & 카운터 -->
+        <div class="absolute top-6 left-6 md:top-8 md:left-8 pointer-events-auto">
+            <h1 class="text-2xl md:text-3xl font-normal tracking-wide cursor-pointer" onclick="window.scrollTo(0,0)">Bureau Barme</h1>
+            <p class="text-sm md:text-base font-light mt-1 opacity-90" id="project-count">00 Video Works</p>
+        </div>
+
+        <!-- 오른쪽 상단: 메뉴 -->
+        <div class="absolute top-6 right-6 md:top-8 md:right-8 pointer-events-auto flex space-x-4 text-xs font-light">
+            <button class="hover:underline">Index</button>
+            <button class="hover:underline">Info</button>
+            <span>< < <</span>
+        </div>
+    </div>
+
+    <!-- 2. 메인 컨텐츠 -->
+    <main class="w-full">
+
+        <!-- 섹션 1: 히로 이미지 (대문) -->
+        <div class="relative w-full h-screen bg-black text-white overflow-hidden group">
+            
+            <!-- 
+               [중요] Github에 올릴 때 아래 url 주소를 './222.jpg' 로 바꾸세요!
+               지금은 미리보기를 위해 비슷한 분위기의 인터넷 이미지를 넣어두었습니다.
+            -->
+            <div class="absolute inset-0 bg-cover bg-center transition-transform duration-[20s] ease-linear group-hover:scale-105" 
+                 style="background-image: url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=2864&auto=format&fit=crop');">
+                 <!-- 텍스트 가독성을 위한 어두운 막 -->
+                 <div class="absolute inset-0 bg-black/20"></div> 
+            </div>
+
+            <!-- 하단 정보 텍스트 -->
+            <div class="absolute bottom-8 left-0 w-full px-6 md:px-8 z-20">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm font-light leading-relaxed text-white mix-blend-difference">
+                    <div>
+                        <p>Video Archive &<br>Visual Direction</p>
+                    </div>
+                    <div>
+                        <p><a href="#" class="hover:underline">studio@bureaubarme.ch</a><br>
+                        <a href="#" class="hover:underline">@bureaubarme_film</a></p>
+                    </div>
+                    <div>
+                        <p>Seoul / Lausanne<br>Based Studio</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 스크롤 유도 화살표 -->
+            <div class="absolute bottom-8 right-8 animate-bounce z-20 mix-blend-difference text-white">
+                ↓
+            </div>
+        </div>
+
+        <!-- 섹션 2: 영상 썸네일 그리드 -->
+        <div id="gallery-grid" class="w-full columns-1 md:columns-2 lg:columns-3 gap-0 space-y-0 bg-white">
+            <!-- 자바스크립트가 여기에 썸네일을 자동으로 채워줍니다 -->
+        </div>
+
+        <footer class="w-full py-12 text-center text-xs text-gray-400 bg-white border-t border-gray-100">
+            &copy; 2025 Bureau Barme Archive. All rights reserved.
+        </footer>
+
+    </main>
+
+    <!-- 3. 상세 화면 모달 (영상 플레이어) -->
+    <div id="modal" class="modal fixed inset-0 z-[100] bg-white flex flex-col h-full w-full overflow-hidden">
+        <!-- 모달 헤더 (닫기 버튼) -->
+        <div class="flex justify-between items-center p-6 md:p-8 bg-white/90 backdrop-blur-md z-10 absolute top-0 left-0 w-full border-b border-gray-100">
+            <div>
+                <h2 id="modal-title" class="text-xl md:text-2xl font-normal">Video Title</h2>
+                <span id="modal-meta" class="text-xs text-gray-500 mt-1 block">2024 / 4K / 03:45</span>
+            </div>
+            <button onclick="closeModal()" class="text-3xl font-light hover:rotate-90 transition-transform duration-300 w-10 h-10 flex items-center justify-center">&times;</button>
+        </div>
+        
+        <!-- 모달 내용 -->
+        <div class="flex-1 overflow-y-auto pt-24 pb-12 px-4 md:px-0">
+            <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-12">
+                
+                <!-- 비디오 플레이어 (화면 가득) -->
+                <div class="md:col-span-12 mb-8 md:mb-0 px-0 md:px-8">
+                    <div class="relative w-full pb-[56.25%] bg-black"> <!-- 16:9 비율 유지 -->
+                        <iframe id="modal-video" class="absolute inset-0 w-full h-full" 
+                                src="" frameborder="0" allow="autoplay; fullscreen" allowfullscreen></iframe>
+                    </div>
+                </div>
+
+                <!-- 왼쪽: 설명 -->
+                <div class="md:col-span-4 space-y-8 md:pl-8 order-2 md:order-1">
+                    <div class="prose prose-sm font-light text-gray-800 leading-relaxed">
+                        <p id="modal-desc">Description...</p>
+                    </div>
+                    
+                    <div class="border-t border-black pt-6">
+                        <h4 class="text-xs font-bold uppercase mb-4 tracking-wider">Credits</h4>
+                        <dl class="space-y-2 text-xs">
+                            <div class="grid grid-cols-3 gap-4">
+                                <dt class="text-gray-400">Director</dt>
+                                <dd class="col-span-2 text-gray-900" id="modal-director">Kim Minsoo</dd>
+                            </div>
+                            <div class="grid grid-cols-3 gap-4">
+                                <dt class="text-gray-400">D.O.P</dt>
+                                <dd class="col-span-2 text-gray-900">Park Junhee</dd>
+                            </div>
+                            <div class="grid grid-cols-3 gap-4">
+                                <dt class="text-gray-400">Edit</dt>
+                                <dd class="col-span-2 text-gray-900">Studio B</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- 오른쪽: 스틸컷 (장식용) -->
+                <div class="md:col-span-8 space-y-4 md:pr-8 order-1 md:order-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider mb-2 md:hidden">Film Stills</h3>
+                    <div id="modal-images" class="space-y-4">
+                        <!-- 스틸컷 이미지가 들어갈 곳 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- [수정할 곳] 본인의 영상 데이터로 교체하세요 ---
+        // videoId: 유튜브 주소 맨 뒤의 코드 (예: v=Scxs7L0vhZ4 라면 Scxs7L0vhZ4)
+        // img: 썸네일 이미지 파일 경로 (예: './thumb01.jpg')
+        const projectData = [
+            { 
+                title: "Maison de la Gare", 
+                category: "Commercial Film", 
+                videoId: "LXb3EKWsInQ", // 예시 ID (본인 것으로 변경)
+                img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Alpine Silence", 
+                category: "Documentary", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1519491742468-b80709e995f9?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Lake House", 
+                category: "Music Video", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Urban Flow", 
+                category: "Brand Film", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Concrete Dreams", 
+                category: "Fashion Film", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Forest Echo", 
+                category: "Experimental", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Minimal Loft", 
+                category: "Interview", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1505691938895-1758d7feb511?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Swiss Museum", 
+                category: "Documentary", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1518005020951-ecc8e1201358?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Office Complex", 
+                category: "Commercial", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Stone Villa", 
+                category: "Short Film", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Winter Cabin", 
+                category: "Vlog", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Kyoto Teahouse", 
+                category: "Travel", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1493936734716-77ba6da663d9?q=80&w=2564&auto=format&fit=crop" 
+            },
+            { 
+                title: "Nordic Spa", 
+                category: "Commercial", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?q=80&w=2670&auto=format&fit=crop" 
+            },
+            { 
+                title: "Glass Pavilion", 
+                category: "Fashion Film", 
+                videoId: "Scxs7L0vhZ4", 
+                img: "https://images.unsplash.com/photo-1511818966892-d7d671e672a2?q=80&w=2671&auto=format&fit=crop" 
+            },
+            { 
+                title: "Brick Estate", 
+                category: "Music Video", 
+                videoId: "LXb3EKWsInQ", 
+                img: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?q=80&w=2670&auto=format&fit=crop" 
+            }
+        ];
+
+        // 페이지 로드 시 실행
+        window.onload = function() {
+            renderGrid();
+            updateCounter();
+        };
+
+        // 그리드 생성 함수
+        function renderGrid() {
+            const grid = document.getElementById('gallery-grid');
+            projectData.forEach((p) => {
+                const el = document.createElement('div');
+                el.className = "portfolio-item w-full break-inside-avoid mb-0 cursor-pointer overflow-hidden group";
+                el.onclick = () => openModal(p);
+                el.innerHTML = `
+                    <img src="${p.img}" alt="${p.title}" class="portfolio-img" loading="lazy">
+                    
+                    <!-- 호버 시 나타나는 검은 배경 + 재생 버튼 -->
+                    <div class="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors duration-300"></div>
+                    <div class="play-icon absolute top-1/2 left-1/2 w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/50 text-white z-10">
+                        <svg class="w-6 h-6 ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </div>
+
+                    <div class="absolute bottom-4 left-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300 drop-shadow-md">
+                        <h3 class="text-lg font-light italic font-serif">${p.title}</h3>
+                        <p class="text-[10px] uppercase tracking-widest mt-0.5">${p.category}</p>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+        }
+
+        // 총 영상 개수 업데이트
+        function updateCounter() {
+            const count = projectData.length;
+            document.getElementById('project-count').innerText = `${count < 10 ? '0'+count : count} Video Works`;
+        }
+
+        // 모달 열기 함수 (유튜브 재생)
+        function openModal(data) {
+            const modal = document.getElementById('modal');
+            
+            // 제목 및 메타데이터 설정
+            document.getElementById('modal-title').innerText = data.title;
+            document.getElementById('modal-meta').innerText = `2024 / ${data.category} / 4K`;
+            
+            // 유튜브 영상 주소 설정 (autoplay=1로 자동 재생)
+            const videoSrc = `https://www.youtube.com/embed/${data.videoId}?autoplay=1&mute=0&controls=1&rel=0`;
+            document.getElementById('modal-video').src = videoSrc;
+
+            // 설명 텍스트
+            document.getElementById('modal-desc').innerHTML = `
+                This project, <strong>${data.title}</strong>, was filmed to capture the essence of the location.
+                <br><br>
+                Using natural light and handheld camera movements, we aimed to create an immersive experience for the viewer. 
+                The sound design plays a crucial role, blending ambient noise with a minimal score.
+            `;
+            
+            // 스틸컷 이미지 (지금은 썸네일을 재사용하지만, 따로 추가 가능)
+            const imgContainer = document.getElementById('modal-images');
+            imgContainer.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                     <img src="${data.img}" class="w-full h-32 object-cover opacity-80 hover:opacity-100 transition-opacity cursor-pointer">
+                     <div class="w-full h-32 bg-gray-200 flex items-center justify-center text-xs text-gray-500 uppercase tracking-wide">Still 02</div>
+                     <div class="w-full h-32 bg-gray-200 flex items-center justify-center text-xs text-gray-500 uppercase tracking-wide">Still 03</div>
+                     <div class="w-full h-32 bg-gray-200 flex items-center justify-center text-xs text-gray-500 uppercase tracking-wide">Behind the Scene</div>
+                </div>
+            `;
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // 모달 닫기 함수
+        function closeModal() {
+            const modal = document.getElementById('modal');
+            modal.classList.remove('active');
+            // 모달 닫으면 영상도 멈추게 src 비우기
+            document.getElementById('modal-video').src = "";
+            document.body.style.overflow = '';
+        }
+    </script>
+</body>
+</html>
